@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict'),engine=require('../dist/simulation-engine.js'),clock=require('../dist/clock24.js'),lang=require('../dist/i18n.js');
+const line={path:[[44,17],[44,18],[45,18]],acc:[0,100,200]};
+const f={confirmed:true,id:'A',l:line,startK:0,endK:2,forward:true,stops:[{offset:0,name:'A'},{offset:10,name:'B'},{offset:20,name:'C'}],dir:{days:[[[480,0],[490,1]]]}};
+const r={...f,startK:2,endK:0,forward:false,id:'B'};
+assert.deepEqual(engine.coordinate(f,0).pt,[44,17]);
+assert.deepEqual(engine.coordinate(f,10).pt,[44,18]);
+assert.deepEqual(engine.coordinate(f,20).pt,[45,18]);
+assert.deepEqual(engine.coordinate(r,0).pt,[45,18]);
+assert.deepEqual(engine.coordinate(r,20).pt,[44,17]);
+assert.equal(engine.active([f],0,479).length,0);
+assert.equal(engine.active([f],0,490).length,1);
+assert.equal(engine.active([f],0,483,5).length,0);
+assert.equal(engine.active([f],0,490,5)[0].nextTime,495);
+assert.equal(engine.active([{...f,confirmed:false}],0,490).length,0);
+assert.equal(clock.value(0),'00:00');assert.equal(clock.value(23*60+59),'23:59');
+assert.equal(lang.translate('Pronađi rutu','sr-Cyrl'),'Пронађи руту');assert.equal(lang.translate('Pronađi rutu','en'),'Find a journey');assert.equal(lang.translate('Pronađi rutu','de'),'Verbindung suchen');
+assert.equal(lang.translate('Simuliraj ovaj polazak','en'),'Simulate this departure');
+assert.equal(lang.translate('Linija 10','de'),'Linie 10');
+assert.equal(lang.translate('Obilićevo','en'),'Obilićevo');
+console.log('Simulation trajectory, delay, schedule flags, 24-hour boundaries, and translations passed.');
+
+const f5=engine.splitPath(f,5);
+assert.deepEqual(f5.travelled,[[44,17],[44,17.5]]);
+assert.deepEqual(f5.remaining,[[44,17.5],[44,18],[45,18]]);
+const r5=engine.splitPath(r,5);
+assert.deepEqual(r5.travelled,[[45,18],[44.5,18]]);
+assert.deepEqual(r5.remaining,[[44.5,18],[44,18],[44,17]]);
+assert.deepEqual(engine.splitPath(r,20).travelled,engine.fullPath(r));
+assert.deepEqual(engine.splitPath(f,0).remaining,engine.fullPath(f));
+assert.deepEqual(engine.splitPath(f,20).remaining,[[45,18]]);
+assert.deepEqual(engine.splitPath({...f,startK:1},0).remaining,[[44,18],[45,18]]);
+for(let v of [f,r]) for(let t=0;t<=20;t+=0.25){let p=engine.splitPath(v,t);assert.deepEqual(p.travelled.at(-1),p.remaining[0]);assert.deepEqual(p.pt,p.travelled.at(-1));}
+console.log('Bidirectional path tracking and shared vehicle position passed.');

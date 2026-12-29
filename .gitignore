@@ -1,0 +1,7 @@
+/dist/qr/
+/source-data/times/
+__pycache__/
+node_modules/
+.env
+.env.*
+!.env.example
